@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      sshd:
+        image: lscr.io/linuxserver/openssh-server:latest
+        env:
+          USER_NAME: test
+          PASSWORD_ACCESS: "true"
+          USER_PASSWORD: secret
+          SUDO_ACCESS: "true"
+        ports:
+          - 2222:2222
+        options: >-
+          --health-cmd="nc -z localhost 2222 || exit 1"
+          --health-interval=2s
+          --health-timeout=2s
+          --health-retries=30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -e ".[dev]"
+
+      - name: Wait for sshd
+        run: |
+          for i in {1..60}; do
+            nc -z 127.0.0.1 2222 && echo "sshd ready" && exit 0
+            sleep 1
+          done
+          echo "sshd not ready" && exit 1
+
+      - name: Run tests
+        env:
+          SSH_HOST: "127.0.0.1"
+          SSH_PORT: "2222"
+          SSH_USER: test
+          SSH_PASSWORD: secret
+        run: pytest tests/ -v
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: ssh-mcp-http:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

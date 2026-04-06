@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ssh-mcp-http"
+version = "1.0.0"
+description = "Dynamic multi-host SSH MCP server over Streamable HTTP"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+keywords = ["ssh", "mcp", "model-context-protocol", "http", "automation"]
+authors = [{ name = "Henrik Koren" }]
+dependencies = [
+    "mcp>=1.3.0",
+    "paramiko>=3.5.0",
+    "starlette>=0.41.0",
+    "uvicorn[standard]>=0.32.0",
+]
+
+[project.scripts]
+ssh-mcp-http = "ssh_mcp_http.server:main"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+    "httpx>=0.27",
+]
+
+[project.urls]
+Repository = "https://github.com/henrik-koren/ssh-mcp-http"
+Issues = "https://github.com/henrik-koren/ssh-mcp-http/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ssh_mcp_http"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
